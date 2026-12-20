@@ -1,0 +1,78 @@
+# ==========================================
+# Secrets, Keys & Auth Tokens (CRITICAL)
+# ==========================================
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+**/credentials.json
+**/client_secret*.json
+**/token.json
+**/token.pickle
+*.pem
+*.key
+
+# ==========================================
+# Databases & Local Storage (SQLite / PG)
+# ==========================================
+**/*.db
+**/*.db-wal
+**/*.db-shm
+**/*.sqlite
+**/*.sqlite3
+**/*.sql.gz
+**/pgdata/
+**/postgres-data/
+
+# ==========================================
+# Python (FastAPI / LangChain / LangGraph)
+# ==========================================
+venv/
+.venv/
+**/venv/
+**/.venv/
+env/
+ENV/
+**/__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ==========================================
+# Node / React / TypeScript / Vite
+# ==========================================
+node_modules/
+**/node_modules/
+**/dist/
+**/dist-ssr/
+**/.vite/
+*.tsbuildinfo
+.eslintcache
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ==========================================
+# OS, Logs & Editors (VS Code / Linux / macOS)
+# ==========================================
+.DS_Store
+Thumbs.db
+*.log
+logs/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
