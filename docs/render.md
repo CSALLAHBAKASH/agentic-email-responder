@@ -1,5 +1,46 @@
 # Render
 
+# Render CLI & API Reference
+
+## 1. Installation & Authentication (Initial Setup)
+```bash
+brew tap render-oss/render && brew install render (# Install Render CLI on macOS via Homebrew:)
+curl -fsSL https://githubusercontent.com | sh (# Install Render CLI on Linux or macOS via script:)
+render --version (# Verify Render CLI version:)
+render login (# Authenticate Render CLI via browser:)
+render workspace set (# Select your active Render workspace:)
+```
+
+## 2. Before Deployment (Blueprints & Validation)
+```bash
+render blueprints validate render.yaml (# Validate render.yaml Blueprint syntax before pushing:)
+```
+
+## 3. Deployment (Trigger & Monitor)
+```bash
+render deploys create <SERVICE_ID> --wait (# Trigger a new deployment and wait until live:)
+render deploys list <SERVICE_ID> (# List recent deployment history and statuses:)
+```
+
+## 4. Current Project Metadata & Status
+```bash
+render (# Open interactive terminal UI for services, logs, and deploys:)
+render services (# List all services and get Service IDs in table format:)
+render services -o json --confirm (# Output all services metadata in JSON format:)
+curl -s "https://render.com<SERVICE_ID>" -H "Authorization: Bearer \$RENDER_API_KEY" (# Fetch full service metadata and status via REST API:)
+```
+
+## 5. After Deployment (Logs, Restart, Suspend & Teardown)
+```bash
+render logs -r <SERVICE_ID> --tail (# Stream live runtime and build logs:)
+render restart <SERVICE_ID> (# Restart the running service container:)
+render ssh <SERVICE_ID> (# Open an interactive SSH shell inside the running container:)
+curl -X POST "https://render.com<SERVICE_ID>/suspend" -H "Authorization: Bearer \$RENDER_API_KEY" (# Suspend service temporarily (stops usage/billing, keeps settings):)
+curl -X POST "https://render.com<SERVICE_ID>/resume" -H "Authorization: Bearer \$RENDER_API_KEY" (# Resume a suspended service:)
+curl -X DELETE "https://render.com<SERVICE_ID>" -H "Authorization: Bearer \$RENDER_API_KEY" (# Delete the Render service permanently:)
+```
+
+
 ## render cli
 
 ```

@@ -76,3 +76,5 @@ logs/
 .idea/
 *.swp
 *.swo
+.vercel
+.env*
