@@ -14,18 +14,22 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from agent.agent import run_agent_on_email
-from database import get_connection, init_db
 from agent.gmail_client import (
     OAuthConfigurationError,
     fetch_unread_emails,
     get_gmail_service,
     send_reply,
 )
+from database import get_connection, init_db
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("email_responder")
 
+APP_TITLE = "Agentic Email Responder API"
+APP_VERSION = "1.0.0"
 VOICE_SAMPLE = os.getenv("VOICE_SAMPLE", "")
+FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
+
 _sync_lock = asyncio.Lock()
 
 
@@ -35,11 +39,20 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Agentic Email Responder API", lifespan=lifespan)
+app = FastAPI(
+    title=APP_TITLE,
+    version=APP_VERSION,
+    lifespan=lifespan,
+)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        FRONTEND_URL,
+    ],
+    allow_origin_regex=r"https://.*\.vercel\.app",
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -115,12 +128,35 @@ def _save_processed_email(email: dict, result: dict) -> bool:
         return True
 
 
-@app.get("/api/health")
+@app.get("/", tags=["Meta"])
+async def root():
+    return {
+        "app": APP_TITLE,
+        "version": APP_VERSION,
+        "status": "running",
+        "docs": {
+            "swagger": "/docs",
+            "redoc": "/redoc",
+            "openapi": "/openapi.json",
+        },
+        "endpoints": [
+            {"method": "GET", "path": "/", "description": "API metadata and available routes"},
+            {"method": "GET", "path": "/api/health", "description": "Service health check"},
+            {"method": "POST", "path": "/api/sync", "description": "Fetch unread Gmail messages and triage with agent"},
+            {"method": "GET", "path": "/api/emails", "description": "List triaged emails with optional filters"},
+            {"method": "GET", "path": "/api/emails/{email_id}", "description": "Get single email details and agent trace"},
+            {"method": "POST", "path": "/api/emails/{email_id}/approve", "description": "Approve draft and send Gmail reply"},
+            {"method": "POST", "path": "/api/emails/{email_id}/dismiss", "description": "Dismiss email without replying"},
+        ],
+    }
+
+
+@app.get("/api/health", tags=["Meta"])
 async def health():
-    return {"status": "ok"}
+    return {"status": "ok", "version": APP_VERSION}
 
 
-@app.post("/api/sync")
+@app.post("/api/sync", tags=["Sync"])
 async def sync_inbox(max_results: int = Query(default=5, ge=1, le=25)):
     if _sync_lock.locked():
         raise HTTPException(status_code=409, detail="Sync already in progress")
@@ -149,7 +185,6 @@ async def sync_inbox(max_results: int = Query(default=5, ge=1, le=25)):
                 result = await run_agent_on_email(
                     email["subject"], email["body"], VOICE_SAMPLE
                 )
-
             except Exception as exc:
                 logger.exception("Agent failed for email %s", email["gmail_id"])
                 failed.append({"gmail_id": email["gmail_id"], "error": str(exc)})
@@ -177,7 +212,7 @@ async def sync_inbox(max_results: int = Query(default=5, ge=1, le=25)):
         return {"synced": len(synced), "skipped": len(skipped), "failed": failed}
 
 
-@app.get("/api/emails")
+@app.get("/api/emails", tags=["Emails"])
 async def list_emails(
     status: Optional[str] = Query(default=None),
     category: Optional[str] = Query(default=None),
@@ -206,7 +241,7 @@ async def list_emails(
     return await asyncio.to_thread(_query)
 
 
-@app.get("/api/emails/{email_id}")
+@app.get("/api/emails/{email_id}", tags=["Emails"])
 async def get_email(email_id: int):
     def _query():
         with get_connection() as conn:
@@ -236,8 +271,7 @@ async def get_email(email_id: int):
         raise HTTPException(status_code=404, detail="Email not found")
     return data
 
-
-@app.post("/api/emails/{email_id}/approve")
+@app.post("/api/emails/{email_id}/approve", tags=["Emails"])
 async def approve_email(email_id: int, body: ApproveRequest):
     def _get_email_for_approval():
         with get_connection() as conn:
@@ -280,7 +314,7 @@ async def approve_email(email_id: int, body: ApproveRequest):
     return {"status": "sent"}
 
 
-@app.post("/api/emails/{email_id}/dismiss")
+@app.post("/api/emails/{email_id}/dismiss", tags=["Emails"])
 async def dismiss_email(email_id: int):
     def _mark_dismissed() -> bool:
         with get_connection() as conn:
