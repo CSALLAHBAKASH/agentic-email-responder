@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: agentic-email-responder
+    runtime: python
+    plan: free
+    region: singapore # Closest Render region to India; change to oregon if preferred
+    rootDir: backend
+    branch: master
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.0"
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: VOICE_SAMPLE
+        sync: false
+      - key: FRONTEND_URL
+        value: "https://vercel.app"
+      - key: GOOGLE_CREDENTIALS_B64
+        sync: false
+      - key: GOOGLE_TOKEN_B64
+        sync: false

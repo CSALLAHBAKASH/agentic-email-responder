@@ -10,7 +10,7 @@ export
 # Local Development
 # ==========================================
 up:
-	(cd backend/ && uvicorn main:app --reload) & (cd frontend/ && npm run dev) & wait
+	(cd backend/ && source .venv/bin/activate && uvicorn main:app --reload) & (cd frontend/ && npm run dev) & wait
 
 down:
 	-lsof -ti:8000,5173 | xargs kill -9 2>/dev/null || true
@@ -49,6 +49,9 @@ vercel_destroy:
 render_install:
 	curl -fsSL https://githubusercontent.com | sh
 	export PATH="$$PATH:$$HOME/.local/bin" && render login
+
+render_validate:
+	render blueprints validate backend/render.yaml
 
 render_suspend:
 	@test -n "$(RENDER_API_KEY)" || (echo "Error: RENDER_API_KEY is not set" && exit 1)
