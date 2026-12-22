@@ -40,6 +40,27 @@ curl -X POST "https://render.com<SERVICE_ID>/resume" -H "Authorization: Bearer \
 curl -X DELETE "https://render.com<SERVICE_ID>" -H "Authorization: Bearer \$RENDER_API_KEY" (# Delete the Render service permanently:)
 ```
 
+## Tried below 2 approached in makefile but manual approach is better
+```
+render_service_create:
+	render ea blueprints create --path backend/render.yaml
+	render blueprints plan exs-dcl16v7avr4c73e5cuf0
+	render blueprints approve exs-dcl16v7avr4c73e5cuf0
+```
+```
+render_service_create:
+	@OUTPUT=$$(render ea blueprints create --name agentic-email-responder2 --path backend/render.yaml --auto-sync --confirm); \
+	echo "$$OUTPUT"; \
+	BLUEPRINT_ID=$$(echo "$$OUTPUT" | grep -oE 'exs-[a-z0-9]{20}' | head -n 1); \
+	if [ -z "$$BLUEPRINT_ID" ]; then \
+		echo "Failed to extract Blueprint ID"; exit 1; \
+	fi; \
+	echo "Captured Blueprint ID: $$BLUEPRINT_ID"; \
+	render blueprints plan "$$BLUEPRINT_ID"; \
+	render blueprints approve "$$BLUEPRINT_ID" --confirm
+# 	render blueprints approve "$$BLUEPRINT_ID" --manual-env-vars-file secrets.json --confirm
+```
+
 
 ## render cli
 
